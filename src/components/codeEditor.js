@@ -5,9 +5,10 @@
  * comment toggling, find/replace, and live cursor position reporting.
  */
 
-import { EditorState } from '@codemirror/state';
+import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import {
   EditorView,
+  Decoration,
   keymap,
   lineNumbers,
   highlightActiveLine,
@@ -302,9 +303,39 @@ const vscodeTheme = EditorView.theme(
     '.cm-search button:hover': {
       backgroundColor: '#f0f2f5',
     },
+    '.cm-error-line': {
+      backgroundColor: 'rgba(239, 71, 67, 0.13) !important',
+      boxShadow: 'inset 3px 0 0 #ef4743',
+    },
   },
   { dark: false }
 );
+
+// ── Error Line Highlighting Extension ─────────────────────────────────────────
+
+const setErrorLineEffect = StateEffect.define();
+const errorLineDeco = Decoration.line({ class: 'cm-error-line' });
+
+const errorLineField = StateField.define({
+  create() {
+    return Decoration.none;
+  },
+  update(decos, tr) {
+    if (tr.docChanged) return Decoration.none;
+    for (const e of tr.effects) {
+      if (e.is(setErrorLineEffect)) {
+        const lineNum = e.value;
+        if (!lineNum || lineNum < 1 || lineNum > tr.state.doc.lines) {
+          return Decoration.none;
+        }
+        const line = tr.state.doc.line(lineNum);
+        return Decoration.set([errorLineDeco.range(line.from)]);
+      }
+    }
+    return decos;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
 
 // ── Public Mount Helper ───────────────────────────────────────────────────────
 
@@ -313,6 +344,7 @@ export function mountCodeEditor({
   value = '',
   language = 'verilog',
   minHeight = 290,
+  errorLine = null,
   onChange,
   onRun,
   onCursorChange,
@@ -351,6 +383,7 @@ export function mountCodeEditor({
       bracketMatching(),
       highlightActiveLine(),
       highlightSelectionMatches(),
+      errorLineField,
       langExt,
       syntaxHighlighting(vscodeHighlightStyle),
       vscodeTheme,
@@ -376,6 +409,18 @@ export function mountCodeEditor({
 
   const view = new EditorView({ state, parent: container });
 
+  const applyErrorLine = (lineNum) => {
+    view.dispatch({ effects: setErrorLineEffect.of(lineNum || null) });
+    if (lineNum && lineNum >= 1 && lineNum <= view.state.doc.lines) {
+      const pos = view.state.doc.line(lineNum).from;
+      view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
+    }
+  };
+
+  if (errorLine) {
+    applyErrorLine(errorLine);
+  }
+
   return {
     view,
     getValue: () => view.state.doc.toString(),
@@ -386,6 +431,7 @@ export function mountCodeEditor({
         changes: { from: 0, to: current.length, insert: nextVal },
       });
     },
+    setErrorLine: applyErrorLine,
     destroy: () => view.destroy(),
   };
 }
