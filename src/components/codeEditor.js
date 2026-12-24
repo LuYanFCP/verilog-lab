@@ -223,8 +223,10 @@ const vscodeTheme = EditorView.theme(
     '&': {
       color: '#1f2328',
       backgroundColor: '#ffffff',
-      fontSize: '13px',
-      fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontSize: '13.5px',
+      fontFamily: 'var(--font-mono)',
+      fontVariantLigatures: 'contextual',
+      fontFeatureSettings: '"calt" 1, "liga" 1',
     },
     '.cm-scroller': {
       overflow: 'auto',

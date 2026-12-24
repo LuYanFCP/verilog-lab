@@ -12,6 +12,28 @@ import { getLang, setLang, pick, tr } from './i18n.js';
 const STORAGE_CODE_KEY = 'gateforge_code_v1';
 const STORAGE_DONE_KEY = 'gateforge_done_v1';
 const STORAGE_ACTIVE_KEY = 'gateforge_active_v1';
+const STORAGE_FONT_KEY = 'gateforge_font_v1';
+
+const CODE_FONTS = [
+  { id: 'jetbrains', label: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" },
+  { id: 'firacode', label: 'Fira Code', stack: "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" },
+  { id: 'ibmplex', label: 'IBM Plex Mono', stack: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" },
+  { id: 'sourcecode', label: 'Source Code Pro', stack: "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace" },
+];
+
+function applyMonoFont(fontId) {
+  const font = CODE_FONTS.find((f) => f.id === fontId) || CODE_FONTS[0];
+  document.documentElement.style.setProperty('--font-mono', font.stack);
+  return font.id;
+}
+
+function renderFontSelect(activeFontId) {
+  return `
+    <select class="font-select" data-font-select aria-label="Code font">
+      ${CODE_FONTS.map((f) => `<option value="${f.id}" ${f.id === activeFontId ? 'selected' : ''}>${f.label}</option>`).join('')}
+    </select>
+  `;
+}
 
 function loadJson(key, fallback) {
   try {
@@ -56,12 +78,15 @@ const state = {
   // Active CodeMirror 6 instance
   activeEditor: null,
   editorCursor: { line: 1, col: 1 },
+  codeFont: localStorage.getItem(STORAGE_FONT_KEY) || 'jetbrains',
 };
 
 const appEl = document.getElementById('app');
 
 function formatInlineCode(text) {
-  return String(text || '').replace(/`([^`]+)`/g, '<code>$1</code>');
+  return String(text || '')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
 function fmtVal(val, width) {
@@ -514,6 +539,20 @@ function renderVerilogWorkspace(level, chapter) {
           <div class="panel-body">
             <p class="brief-text">${formatInlineCode(pick(level.brief))}</p>
             <div class="goal-box"><strong>${t.goalLabel}</strong>${formatInlineCode(pick(level.goal))}</div>
+            ${
+              level.syntaxFocus
+                ? `
+              <div class="syntax-box">
+                <div class="syntax-head">
+                  <span class="syntax-tag">${t.syntaxBadge}</span>
+                  <span class="syntax-title">${pick(level.syntaxFocus.title)}</span>
+                </div>
+                <p class="syntax-summary">${formatInlineCode(pick(level.syntaxFocus.summary))}</p>
+                <pre class="syntax-snippet">${level.syntaxFocus.snippet}</pre>
+              </div>
+            `
+                : ''
+            }
             <table class="port-table">
               <thead>
                 <tr><th>${t.thPort}</th><th>${t.thDir}</th><th>${t.thWidth}</th><th>${t.thDesc}</th></tr>
@@ -571,6 +610,7 @@ function renderVerilogWorkspace(level, chapter) {
             </span>
             <span class="statusbar-group">
               <span>${t.shortcutHint}</span>
+              ${renderFontSelect(state.codeFont)}
               <span>Verilog</span>
             </span>
           </div>
@@ -660,6 +700,7 @@ function renderCpuWorkspace(level, chapter) {
             </span>
             <span class="statusbar-group">
               <span>${pick(demo.desc)}</span>
+              ${renderFontSelect(state.codeFont)}
               <span>6502 ASM</span>
             </span>
           </div>
@@ -712,6 +753,17 @@ function bindEvents(level) {
       if (nextLang !== getLang()) {
         setLang(nextLang);
         render();
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-font-select]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      state.codeFont = applyMonoFont(sel.value);
+      try {
+        localStorage.setItem(STORAGE_FONT_KEY, state.codeFont);
+      } catch {
+        // Ignore storage restrictions.
       }
     });
   });
@@ -874,6 +926,7 @@ function bindEvents(level) {
 // ── Bootstrap Application ─────────────────────────────────────────────────────
 
 setLang(getLang());
+state.codeFont = applyMonoFont(state.codeFont);
 const initialLevel = getLevelById(state.activeId);
 if (initialLevel.kind === 'cpu6502') {
   assembleAndLoadCpu(true);
