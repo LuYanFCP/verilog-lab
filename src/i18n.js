@@ -105,6 +105,10 @@ export const UI_TEXT = {
     guideContinue: '我已理解，开始下一关实战 →',
     inspectRowHint: '点击任意用例行，可在左侧动态原理图中实时查看该用例的导线电平。',
     chipLibLabel: '可复用已通关芯片：',
+    prevLevel: '← 上一关',
+    nextLevelShort: '下一关 →',
+    resetProgressBtn: '清空本地进度',
+    resetProgressConfirm: '确定要清空所有已保存的代码和通关进度吗？此操作无法撤销。',
   },
   en: {
     docTitle: 'GateForge — Original Interactive Verilog & Digital Logic Lab',
@@ -170,6 +174,10 @@ export const UI_TEXT = {
     guideContinue: 'Got it — Start Hands-on Lab →',
     inspectRowHint: 'Click any test row to inspect its live wire values on the schematic.',
     chipLibLabel: 'Reusable chips: ',
+    prevLevel: '← Prev',
+    nextLevelShort: 'Next →',
+    resetProgressBtn: 'Reset Progress',
+    resetProgressConfirm: 'Clear all saved code and completion progress? This cannot be undone.',
   },
 };
 

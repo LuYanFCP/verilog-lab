@@ -398,6 +398,9 @@ function renderTopbar() {
   const doneCount = state.completed.size;
   const totalCount = LEVELS.length;
   const pct = Math.round((doneCount / totalCount) * 100);
+  const activeIdx = LEVELS.findIndex((l) => l.id === state.activeId);
+  const hasPrev = activeIdx > 0;
+  const hasNext = activeIdx >= 0 && activeIdx < LEVELS.length - 1;
 
   return `
     <header class="topbar">
@@ -416,6 +419,10 @@ function renderTopbar() {
         </div>
       </div>
       <div class="topbar-right">
+        <div class="nav-group">
+          <button class="btn btn-ghost btn-nav" id="btn-nav-prev" ${hasPrev ? '' : 'disabled'}>${t.prevLevel}</button>
+          <button class="btn btn-ghost btn-nav" id="btn-nav-next" ${hasNext ? '' : 'disabled'}>${t.nextLevelShort}</button>
+        </div>
         <div class="progress-pill">
           <span>${t.progress(doneCount, totalCount)}</span>
           <div class="progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
@@ -437,11 +444,14 @@ function renderSidebar() {
     <aside class="sidebar ${state.sidebarOpen ? 'open' : ''}" aria-label="${t.sidebarAria}">
       ${CHAPTERS.map((ch) => {
         const chLevels = LEVELS.filter((l) => l.chapter === ch.id);
+        const chDone = chLevels.filter((l) => state.completed.has(l.id)).length;
+        const chComplete = chDone === chLevels.length && chLevels.length > 0;
         return `
           <div class="chapter-block">
             <div class="chapter-header">
               <span class="chapter-index">${ch.index}</span>
               <span class="chapter-title">${pick(ch.title)}</span>
+              <span class="chapter-count ${chComplete ? 'complete' : ''}">${chDone}/${chLevels.length}</span>
             </div>
             ${chLevels
               .map((l) => {
@@ -463,6 +473,9 @@ function renderSidebar() {
           </div>
         `;
       }).join('')}
+      <div class="sidebar-footer">
+        <button class="reset-progress-btn" id="btn-reset-progress">${t.resetProgressBtn}</button>
+      </div>
     </aside>
   `;
 }
@@ -933,6 +946,30 @@ function bindEvents(level) {
       render();
     });
   }
+
+  document.getElementById('btn-nav-prev')?.addEventListener('click', () => {
+    const idx = LEVELS.findIndex((l) => l.id === state.activeId);
+    if (idx > 0) selectLevel(LEVELS[idx - 1].id);
+  });
+
+  document.getElementById('btn-nav-next')?.addEventListener('click', () => {
+    const idx = LEVELS.findIndex((l) => l.id === state.activeId);
+    if (idx >= 0 && idx < LEVELS.length - 1) selectLevel(LEVELS[idx + 1].id);
+  });
+
+  document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
+    if (!window.confirm(tr().resetProgressConfirm)) return;
+    state.savedCode = {};
+    state.completed = new Set();
+    try {
+      localStorage.removeItem(STORAGE_CODE_KEY);
+      localStorage.removeItem(STORAGE_DONE_KEY);
+      localStorage.removeItem(STORAGE_ACTIVE_KEY);
+    } catch {
+      // Ignore storage restrictions.
+    }
+    selectLevel(LEVELS[0].id);
+  });
 
   document.querySelectorAll('[data-level-id]').forEach((btn) => {
     btn.addEventListener('click', () => selectLevel(btn.dataset.levelId));
