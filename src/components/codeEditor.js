@@ -1,0 +1,389 @@
+/**
+ * SiliconStep / GateForge — VS Code-style CodeMirror 6 editor component.
+ * Provides custom syntax highlighting for Verilog and 6502-compatible assembly
+ * with a Dark+ inspired theme, active line highlight, bracket matching,
+ * comment toggling, find/replace, and live cursor position reporting.
+ */
+
+import { EditorState } from '@codemirror/state';
+import {
+  EditorView,
+  keymap,
+  lineNumbers,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  drawSelection,
+  rectangularSelection,
+  highlightSpecialChars,
+} from '@codemirror/view';
+import {
+  StreamLanguage,
+  HighlightStyle,
+  syntaxHighlighting,
+  bracketMatching,
+  indentOnInput,
+  foldGutter,
+  foldKeymap,
+} from '@codemirror/language';
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+  toggleComment,
+} from '@codemirror/commands';
+import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { tags } from '@lezer/highlight';
+
+// ── Verilog StreamLanguage Highlighter ────────────────────────────────────────
+
+const VERILOG_CTRL = new Set([
+  'begin', 'end', 'if', 'else', 'case', 'casex', 'casez', 'endcase',
+  'default', 'for', 'while', 'repeat', 'generate', 'endgenerate', 'return',
+]);
+
+const VERILOG_KW = new Set([
+  'module', 'endmodule', 'input', 'output', 'inout',
+  'wire', 'reg', 'logic', 'integer', 'signed', 'unsigned',
+  'parameter', 'localparam', 'assign', 'always', 'always_comb', 'always_ff',
+  'posedge', 'negedge', 'or', 'initial', 'function', 'endfunction',
+]);
+
+const VERILOG_TYPES = new Set([
+  'nand', 'nor', 'and', 'xor', 'xnor', 'not', 'buf',
+  'nand_gate', 'nor_gate', 'and_gate', 'or_gate', 'xor_gate', 'inv_gate', 'mux2_1',
+]);
+
+const verilogLanguage = StreamLanguage.define({
+  name: 'verilog',
+  languageData: {
+    commentTokens: { line: '//', block: { open: '/*', close: '*/' } },
+  },
+  startState() {
+    return { inBlockComment: false, afterModule: false };
+  },
+  token(stream, state) {
+    if (state.inBlockComment) {
+      if (stream.match(/^.*?\*\//)) {
+        state.inBlockComment = false;
+      } else {
+        stream.skipToEnd();
+      }
+      return 'comment';
+    }
+
+    if (stream.eatSpace()) return null;
+
+    // Single-line comment
+    if (stream.match('//')) {
+      stream.skipToEnd();
+      return 'comment';
+    }
+
+    // Block comment
+    if (stream.match('/*')) {
+      state.inBlockComment = true;
+      if (stream.match(/^.*?\*\//)) {
+        state.inBlockComment = false;
+      } else {
+        stream.skipToEnd();
+      }
+      return 'comment';
+    }
+
+    // Backtick directives / macros
+    if (stream.match(/^`[a-zA-Z_][a-zA-Z0-9_]*/)) {
+      return 'meta';
+    }
+
+    // Sized / based Verilog literals: 8'hFF, 1'b0, 4'd10, 'b101
+    if (stream.match(/^[0-9_]*'[sS]?[bBoOdDhH][0-9a-fA-F_xXzZ]+/)) {
+      return 'number';
+    }
+    if (stream.match(/^[0-9][0-9_]*/)) {
+      return 'number';
+    }
+
+    // Named port connection: .a(x)
+    if (stream.match(/^\.[a-zA-Z_][a-zA-Z0-9_$]*/)) {
+      return 'propertyName';
+    }
+
+    // Identifiers and keywords
+    if (stream.match(/^[a-zA-Z_][a-zA-Z0-9_$]*/)) {
+      const word = stream.current();
+      if (state.afterModule) {
+        state.afterModule = false;
+        return 'className';
+      }
+      if (word === 'module') {
+        state.afterModule = true;
+        return 'keyword';
+      }
+      if (VERILOG_CTRL.has(word)) return 'controlKeyword';
+      if (VERILOG_KW.has(word)) return 'keyword';
+      if (VERILOG_TYPES.has(word)) return 'typeName';
+      return 'variableName';
+    }
+
+    // Operators and punctuation
+    if (stream.match(/^(===|!==|==|!=|<=|>=|<<|>>|&&|\|\||~&|~\||~\^|\^~|[~&|^!+\-*/%<>=?:,;])/)) {
+      return 'operator';
+    }
+    if (stream.match(/^[()[\]{}@#]/)) {
+      return 'bracket';
+    }
+
+    stream.next();
+    return null;
+  },
+});
+
+// ── 6502-Compatible Assembly StreamLanguage Highlighter ───────────────────────
+
+const ASM_MNEMONICS = new Set([
+  'LDA', 'LDX', 'LDY', 'STA', 'STX', 'STY',
+  'TAX', 'TAY', 'TXA', 'TYA', 'TSX', 'TXS',
+  'ADC', 'SBC', 'AND', 'ORA', 'EOR',
+  'INC', 'DEC', 'INX', 'INY', 'DEX', 'DEY',
+  'ASL', 'LSR', 'ROL', 'ROR',
+  'CMP', 'CPX', 'CPY', 'BIT',
+  'CLC', 'SEC', 'CLD', 'SED', 'CLI', 'SEI', 'CLV',
+  'BNE', 'BEQ', 'BPL', 'BMI', 'BCS', 'BCC', 'BVC', 'BVS',
+  'JMP', 'JSR', 'RTS', 'RTI', 'PHA', 'PLA', 'PHP', 'PLP',
+  'NOP', 'BRK',
+]);
+
+const ASM_BRANCH = new Set([
+  'BNE', 'BEQ', 'BPL', 'BMI', 'BCS', 'BCC', 'BVC', 'BVS',
+  'JMP', 'JSR', 'RTS', 'RTI', 'BRK',
+]);
+
+const asm6502Language = StreamLanguage.define({
+  name: 'asm6502',
+  languageData: {
+    commentTokens: { line: ';' },
+  },
+  token(stream) {
+    if (stream.eatSpace()) return null;
+
+    // Comment
+    if (stream.match(';')) {
+      stream.skipToEnd();
+      return 'comment';
+    }
+
+    // Label definition: frame:, loop:
+    if (stream.match(/^[A-Za-z_][A-Za-z0-9_]*:/)) {
+      return 'className';
+    }
+
+    // Immediate prefix + hex/binary/decimal literal
+    if (stream.match(/^#\$[0-9a-fA-F]+/) || stream.match(/^#%[01]+/) || stream.match(/^#[0-9]+/)) {
+      return 'number';
+    }
+    if (stream.match(/^\$[0-9a-fA-F]+/) || stream.match(/^0[xX][0-9a-fA-F]+/) || stream.match(/^%[01]+/) || stream.match(/^[0-9]+/)) {
+      return 'number';
+    }
+
+    // Instructions and identifiers
+    if (stream.match(/^[A-Za-z_][A-Za-z0-9_]*/)) {
+      const word = stream.current();
+      const upper = word.toUpperCase();
+      if (upper === 'X' || upper === 'Y' || upper === 'A') return 'typeName';
+      if (ASM_BRANCH.has(upper)) return 'controlKeyword';
+      if (ASM_MNEMONICS.has(upper)) return 'keyword';
+      return 'variableName';
+    }
+
+    if (stream.match(/^[,#]/)) return 'operator';
+    stream.next();
+    return null;
+  },
+});
+
+// ── VS Code Dark+ Inspired Theme & Syntax Colors ──────────────────────────────
+
+const vscodeHighlightStyle = HighlightStyle.define([
+  { tag: tags.keyword, color: '#569cd6' },
+  { tag: tags.controlKeyword, color: '#c586c0' },
+  { tag: tags.typeName, color: '#4ec9b0' },
+  { tag: tags.className, color: '#dcdcaa', fontWeight: '600' },
+  { tag: tags.propertyName, color: '#9cdcfe' },
+  { tag: tags.variableName, color: '#c8d6e5' },
+  { tag: tags.number, color: '#b5cea8' },
+  { tag: tags.comment, color: '#6a9955', fontStyle: 'italic' },
+  { tag: tags.meta, color: '#c586c0' },
+  { tag: tags.operator, color: '#d4d4d4' },
+  { tag: tags.bracket, color: '#e5c07b' },
+]);
+
+const vscodeTheme = EditorView.theme(
+  {
+    '&': {
+      color: '#d4d4d4',
+      backgroundColor: '#111418',
+      fontSize: '13px',
+      fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+    },
+    '.cm-scroller': {
+      overflow: 'auto',
+      lineHeight: '1.6',
+      minHeight: '290px',
+      maxHeight: '460px',
+    },
+    '.cm-content': {
+      caretColor: '#e5a93c',
+      padding: '10px 0',
+    },
+    '.cm-line': {
+      padding: '0 14px 0 10px',
+    },
+    '.cm-cursor, .cm-dropCursor': {
+      borderLeftColor: '#e5a93c',
+      borderLeftWidth: '2px',
+    },
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+      backgroundColor: '#264f78',
+    },
+    '.cm-selectionMatch': {
+      backgroundColor: 'rgba(229, 169, 60, 0.22)',
+    },
+    '.cm-activeLine': {
+      backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    },
+    '.cm-gutters': {
+      backgroundColor: '#111418',
+      color: '#5a6572',
+      border: 'none',
+      borderRight: '1px solid #222831',
+      paddingRight: '4px',
+      userSelect: 'none',
+    },
+    '.cm-activeLineGutter': {
+      backgroundColor: 'transparent',
+      color: '#ede9e0',
+      fontWeight: '500',
+    },
+    '.cm-lineNumbers .cm-gutterElement': {
+      minWidth: '34px',
+      padding: '0 6px 0 10px',
+    },
+    '.cm-foldGutter .cm-gutterElement': {
+      color: '#4e5966',
+      padding: '0 2px',
+      cursor: 'pointer',
+    },
+    '&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket': {
+      backgroundColor: 'rgba(56, 184, 124, 0.22)',
+      outline: '1px solid rgba(56, 184, 124, 0.55)',
+    },
+    '.cm-panels': {
+      backgroundColor: '#191f26',
+      color: '#d4d4d4',
+      borderTop: '1px solid #28313b',
+      borderBottom: '1px solid #28313b',
+    },
+    '.cm-search': {
+      fontSize: '12px',
+      padding: '6px 10px',
+    },
+    '.cm-search input, .cm-search button': {
+      fontFamily: "'JetBrains Mono', monospace",
+      fontSize: '11.5px',
+      backgroundColor: '#111418',
+      color: '#ede9e0',
+      border: '1px solid #343f4b',
+      borderRadius: '4px',
+      padding: '2px 7px',
+    },
+    '.cm-search button:hover': {
+      backgroundColor: '#252e38',
+    },
+  },
+  { dark: true }
+);
+
+// ── Public Mount Helper ───────────────────────────────────────────────────────
+
+export function mountCodeEditor({
+  container,
+  value = '',
+  language = 'verilog',
+  minHeight = 290,
+  onChange,
+  onRun,
+  onCursorChange,
+}) {
+  const langExt = language === 'asm6502' ? asm6502Language : verilogLanguage;
+
+  const customKeys = [
+    {
+      key: 'Mod-Enter',
+      run: () => {
+        if (onRun) {
+          onRun();
+          return true;
+        }
+        return false;
+      },
+    },
+    {
+      key: 'Mod-/',
+      run: toggleComment,
+    },
+    indentWithTab,
+  ];
+
+  const state = EditorState.create({
+    doc: value,
+    extensions: [
+      lineNumbers(),
+      highlightActiveLineGutter(),
+      highlightSpecialChars(),
+      history(),
+      foldGutter(),
+      drawSelection(),
+      rectangularSelection(),
+      indentOnInput(),
+      bracketMatching(),
+      highlightActiveLine(),
+      highlightSelectionMatches(),
+      langExt,
+      syntaxHighlighting(vscodeHighlightStyle),
+      vscodeTheme,
+      EditorView.theme({
+        '.cm-scroller': {
+          minHeight: `${minHeight}px`,
+        },
+      }),
+      EditorState.tabSize.of(2),
+      keymap.of([...customKeys, ...defaultKeymap, ...historyKeymap, ...foldKeymap, ...searchKeymap]),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged && onChange) {
+          onChange(update.state.doc.toString());
+        }
+        if ((update.selectionSet || update.docChanged) && onCursorChange) {
+          const head = update.state.selection.main.head;
+          const line = update.state.doc.lineAt(head);
+          onCursorChange({ line: line.number, col: head - line.from + 1 });
+        }
+      }),
+    ],
+  });
+
+  const view = new EditorView({ state, parent: container });
+
+  return {
+    view,
+    getValue: () => view.state.doc.toString(),
+    setValue: (nextVal) => {
+      const current = view.state.doc.toString();
+      if (current === nextVal) return;
+      view.dispatch({
+        changes: { from: 0, to: current.length, insert: nextVal },
+      });
+    },
+    destroy: () => view.destroy(),
+  };
+}

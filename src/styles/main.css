@@ -627,46 +627,66 @@ body {
   color: #ebd39f;
 }
 
-/* ── Code Editor ──────────────────────────────────────────────────────────── */
+/* ── VS Code-Style Code Editor ───────────────────────────────────────────── */
 
-.editor-shell {
-  display: grid;
-  grid-template-columns: 42px 1fr;
-  background: #0d1013;
-  min-height: 290px;
-  max-height: 460px;
-  overflow: auto;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.6;
+.vscode-tabbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #181d23;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-right: 10px;
+  gap: 8px;
 }
 
-.line-gutter {
-  padding: 14px 8px 14px 0;
-  text-align: right;
-  color: #4f5963;
-  user-select: none;
-  background: #101418;
-  border-right: 1px solid #1e242b;
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: #111418;
+  border-top: 2px solid var(--accent-amber);
+  border-right: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
   font-size: 12px;
-  line-height: 1.6;
+  color: var(--text-primary);
 }
 
-.code-textarea {
-  width: 100%;
+.vscode-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-emerald);
+  display: inline-block;
+}
+
+.vscode-tab-dot.asm {
+  background: var(--accent-amber);
+}
+
+.cm-mount {
+  background: #111418;
   min-height: 290px;
-  padding: 14px;
-  border: none;
-  outline: none;
-  resize: vertical;
-  background: transparent;
-  color: #ede9e0;
+}
+
+.vscode-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+  background: #181e26;
+  border-top: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.6;
-  tab-size: 2;
-  white-space: pre;
-  overflow-x: auto;
+  font-size: 10.5px;
+  color: #8f9aa6;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.statusbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .editor-footer {

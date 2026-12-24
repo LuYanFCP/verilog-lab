@@ -4,6 +4,7 @@ import { compileDesign, verifyModuleInterface } from './sim/verilog.js';
 import { Cpu6502, PIXEL_DEMOS, PIXEL_PALETTE, assemble6502 } from './sim/cpu6502.js';
 import { renderSchematic } from './components/schematics.js';
 import { renderWaveform } from './components/waveform.js';
+import { mountCodeEditor } from './components/codeEditor.js';
 import { getLang, setLang, pick, tr } from './i18n.js';
 
 // ── LocalStorage Keys ─────────────────────────────────────────────────────────
@@ -51,6 +52,10 @@ const state = {
   cpuError: '',
   cpuTimer: null,
   cpuSpeed: 160, // instructions executed per animation frame
+
+  // Active CodeMirror 6 instance
+  activeEditor: null,
+  editorCursor: { line: 1, col: 1 },
 };
 
 const appEl = document.getElementById('app');
@@ -385,9 +390,6 @@ function renderSidebar() {
 
 function renderVerilogWorkspace(level, chapter) {
   const t = tr();
-  const code = getLevelCode(level);
-  const lineCount = Math.max(12, code.split('\n').length);
-  const lineNums = Array.from({ length: lineCount }, (_, i) => i + 1).join('<br>');
   const idx = LEVELS.findIndex((l) => l.id === level.id);
   const nextLevel = LEVELS[idx + 1];
 
@@ -553,24 +555,24 @@ function renderVerilogWorkspace(level, chapter) {
 
       <div class="stack-col">
         <section class="panel">
-          <div class="panel-head">
-            <span class="panel-title">${level.moduleName}.v</span>
+          <div class="vscode-tabbar">
+            <div class="vscode-tab">
+              <span class="vscode-tab-dot"></span>
+              <span>${level.moduleName}.v</span>
+            </div>
             <button class="btn btn-primary" id="btn-run-sim">${t.runSim}</button>
           </div>
-          <div class="editor-shell">
-            <div class="line-gutter" id="line-gutter">${lineNums}</div>
-            <textarea
-              id="verilog-editor"
-              class="code-textarea"
-              spellcheck="false"
-              autocomplete="off"
-              autocapitalize="off"
-              aria-label="${t.editorAria}"
-            >${escapeHtml(code)}</textarea>
-          </div>
-          <div class="editor-footer">
-            <span class="shortcut-hint">${t.shortcutHint}</span>
-            <span class="shortcut-hint">${t.supportHint}</span>
+          <div id="verilog-editor-mount" class="cm-mount" aria-label="${t.editorAria}"></div>
+          <div class="vscode-statusbar">
+            <span class="statusbar-group">
+              <span id="editor-cursor">Ln ${state.editorCursor.line}, Col ${state.editorCursor.col}</span>
+              <span>Spaces: 2</span>
+              <span>UTF-8</span>
+            </span>
+            <span class="statusbar-group">
+              <span>${t.shortcutHint}</span>
+              <span>Verilog</span>
+            </span>
           </div>
         </section>
 
@@ -642,13 +644,24 @@ function renderCpuWorkspace(level, chapter) {
 
       <div class="stack-col">
         <section class="panel">
-          <div class="panel-head">
-            <span class="panel-title">${t.cpuAsmTitle(pick(demo.title))}</span>
+          <div class="vscode-tabbar">
+            <div class="vscode-tab">
+              <span class="vscode-tab-dot asm"></span>
+              <span>${demo.id}.asm</span>
+            </div>
             <button class="btn btn-amber" id="btn-cpu-asm">${t.cpuAssemble}</button>
           </div>
-          <textarea id="cpu-asm-editor" class="asm-editor" spellcheck="false" aria-label="${t.cpuAsmAria}">${escapeHtml(state.cpuAsm)}</textarea>
-          <div class="editor-footer">
-            <span class="shortcut-hint">${pick(demo.desc)}</span>
+          <div id="cpu-asm-mount" class="cm-mount" aria-label="${t.cpuAsmAria}"></div>
+          <div class="vscode-statusbar">
+            <span class="statusbar-group">
+              <span id="editor-cursor">Ln ${state.editorCursor.line}, Col ${state.editorCursor.col}</span>
+              <span>Spaces: 2</span>
+              <span>UTF-8</span>
+            </span>
+            <span class="statusbar-group">
+              <span>${pick(demo.desc)}</span>
+              <span>6502 ASM</span>
+            </span>
           </div>
           ${state.cpuError ? `<div class="panel-body"><div class="status-banner fail" style="margin:0">${state.cpuError}</div></div>` : ''}
         </section>
@@ -666,14 +679,12 @@ function renderCpuWorkspace(level, chapter) {
   `;
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
 function render() {
+  if (state.activeEditor) {
+    state.activeEditor.destroy();
+    state.activeEditor = null;
+  }
+
   const level = getLevelById(state.activeId);
   const chapter = CHAPTERS.find((c) => c.id === level.chapter) || CHAPTERS[0];
 
@@ -718,34 +729,28 @@ function bindEvents(level) {
   });
 
   if (level.kind === 'verilog') {
-    const editor = document.getElementById('verilog-editor');
-    const gutter = document.getElementById('line-gutter');
-
-    if (editor) {
-      editor.addEventListener('input', () => {
-        state.savedCode[level.id] = editor.value;
-        saveJson(STORAGE_CODE_KEY, state.savedCode);
-        const lines = Math.max(12, editor.value.split('\n').length);
-        if (gutter) gutter.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
-        if (level.mode === 'comb') {
-          evaluateProbe(level, false);
-          const wrap = document.getElementById('schematic-wrap');
-          if (wrap) wrap.innerHTML = renderSchematic(level, state.probeValues);
-        }
-      });
-
-      editor.addEventListener('keydown', (e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-          e.preventDefault();
-          runLevelTests(level);
-        } else if (e.key === 'Tab') {
-          e.preventDefault();
-          const start = editor.selectionStart;
-          const end = editor.selectionEnd;
-          editor.value = editor.value.slice(0, start) + '  ' + editor.value.slice(end);
-          editor.selectionStart = editor.selectionEnd = start + 2;
-          editor.dispatchEvent(new Event('input'));
-        }
+    const mountEl = document.getElementById('verilog-editor-mount');
+    if (mountEl) {
+      state.activeEditor = mountCodeEditor({
+        container: mountEl,
+        value: getLevelCode(level),
+        language: 'verilog',
+        minHeight: 300,
+        onChange: (nextCode) => {
+          state.savedCode[level.id] = nextCode;
+          saveJson(STORAGE_CODE_KEY, state.savedCode);
+          if (level.mode === 'comb') {
+            evaluateProbe(level, false);
+            const wrap = document.getElementById('schematic-wrap');
+            if (wrap) wrap.innerHTML = renderSchematic(level, state.probeValues);
+          }
+        },
+        onRun: () => runLevelTests(level),
+        onCursorChange: (pos) => {
+          state.editorCursor = pos;
+          const el = document.getElementById('editor-cursor');
+          if (el) el.textContent = `Ln ${pos.line}, Col ${pos.col}`;
+        },
       });
     }
 
@@ -810,10 +815,25 @@ function bindEvents(level) {
     });
   } else {
     // 6502 pixel canvas workbench event bindings
-    const asmEd = document.getElementById('cpu-asm-editor');
-    if (asmEd) {
-      asmEd.addEventListener('input', () => {
-        state.cpuAsm = asmEd.value;
+    const asmMount = document.getElementById('cpu-asm-mount');
+    if (asmMount) {
+      state.activeEditor = mountCodeEditor({
+        container: asmMount,
+        value: state.cpuAsm,
+        language: 'asm6502',
+        minHeight: 260,
+        onChange: (nextAsm) => {
+          state.cpuAsm = nextAsm;
+        },
+        onRun: () => {
+          assembleAndLoadCpu(true);
+          render();
+        },
+        onCursorChange: (pos) => {
+          state.editorCursor = pos;
+          const el = document.getElementById('editor-cursor');
+          if (el) el.textContent = `Ln ${pos.line}, Col ${pos.col}`;
+        },
       });
     }
 
