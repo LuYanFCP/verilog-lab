@@ -857,6 +857,20 @@ body {
   color: var(--text-secondary);
 }
 
+.test-table tbody tr {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.test-table tbody tr:hover {
+  background: #f5f7fa;
+}
+
+.test-table tbody tr.row-selected {
+  background: #eff6ff;
+  box-shadow: inset 3px 0 0 #1677ff;
+}
+
 .test-table tr.row-pass td.row-state {
   color: #1f9a49;
   font-weight: 700;
@@ -865,6 +879,35 @@ body {
 .test-table tr.row-fail td.row-state {
   color: var(--accent-coral);
   font-weight: 700;
+}
+
+.inspect-hint {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.chip-lib-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #f8fafc;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.chip-lib-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  padding: 1px 6px;
+  border-radius: 4px;
 }
 
 .waveform-scroll {
@@ -1026,6 +1069,107 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* ── Concept Guide Lessons ───────────────────────────────────────────────── */
+
+.level-num.guide-tag {
+  width: auto;
+  min-width: 28px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.level-item.active .level-num.guide-tag {
+  background: #1677ff;
+  color: #ffffff;
+}
+
+.lesson-wrap {
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lesson-diagram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.lesson-intro {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #262626;
+}
+
+.lesson-section {
+  padding: 16px 18px;
+}
+
+.lesson-section h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lesson-section p {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.lesson-section p:last-child {
+  margin-bottom: 0;
+}
+
+.lesson-section code,
+.lesson-intro code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: #f2f4f7;
+  color: #1f2937;
+  border: 1px solid #e5e7eb;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.lesson-code {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #0f172a;
+  overflow-x: auto;
+}
+
+.lesson-tip {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--accent-emerald-dim);
+  border: 1px solid #b7eb8f;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: #166534;
+}
+
+.lesson-cta {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
 }
 
 /* ── Responsive Breakpoints ──────────────────────────────────────────────── */

@@ -56,6 +56,41 @@ for (const demo of PIXEL_DEMOS) {
   }
 }
 
+console.log('\n=== GateForge · Cross-Level Chip Reuse Test ===');
+try {
+  const halfAdder = LEVELS.find((l) => l.id === 'half_adder');
+  const orGate = LEVELS.find((l) => l.id === 'or_gate');
+  const fullAdder = LEVELS.find((l) => l.id === 'full_adder');
+  const hierarchicalFullAdder = `
+module full_adder (
+  input  wire a,
+  input  wire b,
+  input  wire cin,
+  output wire sum,
+  output wire cout
+);
+  wire s1, c1, c2;
+  half_adder u_ha1 (.a(a),  .b(b),   .sum(s1),  .carry(c1));
+  half_adder u_ha2 (.a(s1), .b(cin), .sum(sum), .carry(c2));
+  or_gate    u_or  (.a(c1), .b(c2),  .y(cout));
+endmodule
+`;
+  const sim = compileDesign(hierarchicalFullAdder, {
+    topModule: 'full_adder',
+    librarySource: `${halfAdder.solution}\n${orGate.solution}`,
+  });
+  for (const tc of fullAdder.tests) {
+    const actual = sim.evalComb(tc.inputs);
+    if (actual.sum !== tc.expected.sum || actual.cout !== tc.expected.cout) {
+      throw new Error(`Hierarchical full_adder mismatch on ${pick(tc.label)}`);
+    }
+  }
+  console.log('  [PASS] full_adder composed from 2x half_adder + 1x or_gate — 8 cases');
+} catch (err) {
+  failed++;
+  console.error(`  [FAIL] Cross-level chip reuse: ${err.message}`);
+}
+
 if (failed > 0) {
   console.error(`\nTests failed: ${failed} failure(s)`);
   process.exit(1);

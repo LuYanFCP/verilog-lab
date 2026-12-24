@@ -99,6 +99,12 @@ export const UI_TEXT = {
     cpuAssemble: '汇编并载入',
     cpuAsmAria: '6502 汇编编辑器',
     vramTitle: '显存实时转储 (0x0200–0x023F)',
+    guideBadge: '导学',
+    guideReadMins: (m) => `知识讲解 · 约 ${m} 分钟`,
+    guideDiagramTitle: '概念图解',
+    guideContinue: '我已理解，开始下一关实战 →',
+    inspectRowHint: '点击任意用例行，可在左侧动态原理图中实时查看该用例的导线电平。',
+    chipLibLabel: '可复用已通关芯片：',
   },
   en: {
     docTitle: 'GateForge — Original Interactive Verilog & Digital Logic Lab',
@@ -158,6 +164,12 @@ export const UI_TEXT = {
     cpuAssemble: 'Assemble & Load',
     cpuAsmAria: '6502 assembly editor',
     vramTitle: 'Live VRAM Dump (0x0200–0x023F)',
+    guideBadge: 'READ',
+    guideReadMins: (m) => `Concept Guide · ~${m} min read`,
+    guideDiagramTitle: 'Concept Diagram',
+    guideContinue: 'Got it — Start Hands-on Lab →',
+    inspectRowHint: 'Click any test row to inspect its live wire values on the schematic.',
+    chipLibLabel: 'Reusable chips: ',
   },
 };
 
