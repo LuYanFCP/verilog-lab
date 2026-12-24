@@ -7,6 +7,8 @@
  * All copy, level names, schematics, tests, and starter templates are original.
  */
 
+import { LESSONS } from './lessons.js';
+
 export const CHAPTERS = [
   {
     id: 'ch1',
@@ -42,6 +44,7 @@ export const CHAPTERS = [
 
 export const LEVELS = [
   // ── Chapter I: First Gates & Verilog Basics ─────────────────────────────────
+  LESSONS.lesson_verilog_basics,
   {
     id: 'wire_pass',
     number: '01',
@@ -687,6 +690,7 @@ endmodule
   },
 
   // ── Chapter II: Arithmetic Forge ────────────────────────────────────────────
+  LESSONS.lesson_binary_arith,
   {
     id: 'half_adder',
     number: '10',
@@ -1007,6 +1011,7 @@ endmodule
   },
 
   // ── Chapter III: Memory & Rhythm ────────────────────────────────────────────
+  LESSONS.lesson_clock_seq,
   {
     id: 'd_ff',
     number: '14',
@@ -1249,6 +1254,7 @@ endmodule
   },
 
   // ── Chapter IV: Decode & Flags ──────────────────────────────────────────────
+  LESSONS.lesson_cpu_arch,
   {
     id: 'op_decoder',
     number: '17',
@@ -1439,6 +1445,7 @@ endmodule
   },
 
   // ── Chapter V: Retro Pixel Engine ───────────────────────────────────────────
+  LESSONS.lesson_memmap_vram,
   {
     id: 'pixel_demo',
     number: '19',
