@@ -1,5 +1,5 @@
 /**
- * GateForge — Interactive SVG timing waveform renderer.
+ * GateForge — Interactive SVG timing waveform renderer (Light theme).
  */
 
 import { tr } from '../i18n.js';
@@ -26,10 +26,10 @@ export function renderWaveform(ports, traces) {
   const headers = traces
     .map((trItem, idx) => {
       const x = labelW + idx * colW;
-      const fill = trItem.passed === false ? '#e06253' : '#7f8994';
+      const fill = trItem.passed === false ? '#ef4743' : '#8c8c8c';
       return `
-        <line x1="${x}" y1="${topPad - 4}" x2="${x}" y2="${totalH - 6}" stroke="#272c33" stroke-width="1" stroke-dasharray="3 3"/>
-        <text x="${x + colW / 2}" y="15" text-anchor="middle" fill="${fill}" font-family="JetBrains Mono, monospace" font-size="10">T${idx}</text>
+        <line x1="${x}" y1="${topPad - 4}" x2="${x}" y2="${totalH - 6}" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="${x + colW / 2}" y="15" text-anchor="middle" fill="${fill}" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">T${idx}</text>
       `;
     })
     .join('');
@@ -41,7 +41,7 @@ export function renderWaveform(ports, traces) {
       const yHigh = yTop + 8;
       const yLow = yTop + rowH - 8;
       const isOut = port.dir === 'output';
-      const stroke = isOut ? '#38b87c' : port.name === 'clk' ? '#e5a93c' : '#6da2d8';
+      const stroke = isOut ? '#2cbb5d' : port.name === 'clk' ? '#ffa116' : '#1677ff';
 
       let wave = '';
       if (port.width === 1) {
@@ -69,8 +69,8 @@ export function renderWaveform(ports, traces) {
             const slant = 5;
             const pts = `${x0},${yMid} ${x0 + slant},${yHigh} ${x1 - slant},${yHigh} ${x1},${yMid} ${x1 - slant},${yLow} ${x0 + slant},${yLow}`;
             return `
-              <polygon points="${pts}" fill="${stroke}1a" stroke="${stroke}" stroke-width="1.4"/>
-              <text x="${(x0 + x1) / 2}" y="${yMid + 3.5}" text-anchor="middle" fill="#ede9e0" font-family="JetBrains Mono, monospace" font-size="9.5">${fmtBusVal(val, port.width)}</text>
+              <polygon points="${pts}" fill="${stroke}14" stroke="${stroke}" stroke-width="1.4"/>
+              <text x="${(x0 + x1) / 2}" y="${yMid + 3.5}" text-anchor="middle" fill="#1a1a1a" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="500">${fmtBusVal(val, port.width)}</text>
             `;
           })
           .join('');
@@ -78,9 +78,9 @@ export function renderWaveform(ports, traces) {
 
       const dirTag = isOut ? 'OUT' : 'IN';
       return `
-        <line x1="0" y1="${yTop + rowH}" x2="${totalW}" y2="${yTop + rowH}" stroke="#1f242a" stroke-width="1"/>
-        <text x="8" y="${yMid + 3}" fill="#d6d1c6" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500">${port.name}</text>
-        <text x="${labelW - 8}" y="${yMid + 3}" text-anchor="end" fill="#636d78" font-family="JetBrains Mono, monospace" font-size="8.5">${dirTag}</text>
+        <line x1="0" y1="${yTop + rowH}" x2="${totalW}" y2="${yTop + rowH}" stroke="#efefef" stroke-width="1"/>
+        <text x="8" y="${yMid + 3}" fill="#1a1a1a" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">${port.name}</text>
+        <text x="${labelW - 8}" y="${yMid + 3}" text-anchor="end" fill="#8c8c8c" font-family="JetBrains Mono, monospace" font-size="8.5">${dirTag}</text>
         ${wave}
       `;
     })

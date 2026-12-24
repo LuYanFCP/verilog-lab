@@ -202,27 +202,27 @@ const asm6502Language = StreamLanguage.define({
   },
 });
 
-// ── VS Code Dark+ Inspired Theme & Syntax Colors ──────────────────────────────
+// ── VS Code Light+ Theme & Syntax Colors ──────────────────────────────────────
 
 const vscodeHighlightStyle = HighlightStyle.define([
-  { tag: tags.keyword, color: '#569cd6' },
-  { tag: tags.controlKeyword, color: '#c586c0' },
-  { tag: tags.typeName, color: '#4ec9b0' },
-  { tag: tags.className, color: '#dcdcaa', fontWeight: '600' },
-  { tag: tags.propertyName, color: '#9cdcfe' },
-  { tag: tags.variableName, color: '#c8d6e5' },
-  { tag: tags.number, color: '#b5cea8' },
-  { tag: tags.comment, color: '#6a9955', fontStyle: 'italic' },
-  { tag: tags.meta, color: '#c586c0' },
-  { tag: tags.operator, color: '#d4d4d4' },
-  { tag: tags.bracket, color: '#e5c07b' },
+  { tag: tags.keyword, color: '#0000ff' },
+  { tag: tags.controlKeyword, color: '#af00db' },
+  { tag: tags.typeName, color: '#267f99' },
+  { tag: tags.className, color: '#795e26', fontWeight: '600' },
+  { tag: tags.propertyName, color: '#001080' },
+  { tag: tags.variableName, color: '#24292e' },
+  { tag: tags.number, color: '#098658' },
+  { tag: tags.comment, color: '#008000', fontStyle: 'italic' },
+  { tag: tags.meta, color: '#af00db' },
+  { tag: tags.operator, color: '#24292e' },
+  { tag: tags.bracket, color: '#0431fa' },
 ]);
 
 const vscodeTheme = EditorView.theme(
   {
     '&': {
-      color: '#d4d4d4',
-      backgroundColor: '#111418',
+      color: '#1f2328',
+      backgroundColor: '#ffffff',
       fontSize: '13px',
       fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     },
@@ -233,56 +233,56 @@ const vscodeTheme = EditorView.theme(
       maxHeight: '460px',
     },
     '.cm-content': {
-      caretColor: '#e5a93c',
+      caretColor: '#1a1a1a',
       padding: '10px 0',
     },
     '.cm-line': {
       padding: '0 14px 0 10px',
     },
     '.cm-cursor, .cm-dropCursor': {
-      borderLeftColor: '#e5a93c',
+      borderLeftColor: '#1a1a1a',
       borderLeftWidth: '2px',
     },
     '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-      backgroundColor: '#264f78',
+      backgroundColor: '#add6ff',
     },
     '.cm-selectionMatch': {
-      backgroundColor: 'rgba(229, 169, 60, 0.22)',
+      backgroundColor: 'rgba(255, 161, 22, 0.22)',
     },
     '.cm-activeLine': {
-      backgroundColor: 'rgba(255, 255, 255, 0.04)',
+      backgroundColor: '#f3f6fa',
     },
     '.cm-gutters': {
-      backgroundColor: '#111418',
-      color: '#5a6572',
+      backgroundColor: '#fafafa',
+      color: '#8c959f',
       border: 'none',
-      borderRight: '1px solid #222831',
+      borderRight: '1px solid #e5e7eb',
       paddingRight: '4px',
       userSelect: 'none',
     },
     '.cm-activeLineGutter': {
       backgroundColor: 'transparent',
-      color: '#ede9e0',
-      fontWeight: '500',
+      color: '#1a1a1a',
+      fontWeight: '600',
     },
     '.cm-lineNumbers .cm-gutterElement': {
       minWidth: '34px',
       padding: '0 6px 0 10px',
     },
     '.cm-foldGutter .cm-gutterElement': {
-      color: '#4e5966',
+      color: '#a0a8b0',
       padding: '0 2px',
       cursor: 'pointer',
     },
     '&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket': {
-      backgroundColor: 'rgba(56, 184, 124, 0.22)',
-      outline: '1px solid rgba(56, 184, 124, 0.55)',
+      backgroundColor: 'rgba(44, 187, 93, 0.18)',
+      outline: '1px solid rgba(44, 187, 93, 0.55)',
     },
     '.cm-panels': {
-      backgroundColor: '#191f26',
-      color: '#d4d4d4',
-      borderTop: '1px solid #28313b',
-      borderBottom: '1px solid #28313b',
+      backgroundColor: '#f7f8fa',
+      color: '#262626',
+      borderTop: '1px solid #e5e7eb',
+      borderBottom: '1px solid #e5e7eb',
     },
     '.cm-search': {
       fontSize: '12px',
@@ -291,17 +291,17 @@ const vscodeTheme = EditorView.theme(
     '.cm-search input, .cm-search button': {
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: '11.5px',
-      backgroundColor: '#111418',
-      color: '#ede9e0',
-      border: '1px solid #343f4b',
+      backgroundColor: '#ffffff',
+      color: '#1a1a1a',
+      border: '1px solid #d1d5db',
       borderRadius: '4px',
       padding: '2px 7px',
     },
     '.cm-search button:hover': {
-      backgroundColor: '#252e38',
+      backgroundColor: '#f0f2f5',
     },
   },
-  { dark: true }
+  { dark: false }
 );
 
 // ── Public Mount Helper ───────────────────────────────────────────────────────

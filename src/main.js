@@ -327,9 +327,9 @@ function renderTopbar() {
         <button class="menu-toggle" id="btn-menu-toggle" aria-label="${t.menuAria}">${t.menuToggle}</button>
         <div class="brand-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <rect x="6" y="6" width="12" height="12" rx="2" stroke="#38b87c" stroke-width="2"/>
-            <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke="#e5a93c" stroke-width="1.8" stroke-linecap="round"/>
-            <circle cx="12" cy="12" r="2" fill="#ede9e0"/>
+            <rect x="6" y="6" width="12" height="12" rx="2" stroke="#2cbb5d" stroke-width="2"/>
+            <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke="#ffa116" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="2" fill="#1a1a1a"/>
           </svg>
         </div>
         <div class="brand-text">
